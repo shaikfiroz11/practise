@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git Mastery Tracker</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --surface-color: #1a1f2e;
+            --surface-hover: #232a3b;
+            --primary-color: #00e5ff;
+            --primary-glow: rgba(0, 229, 255, 0.3);
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #2d3748;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --code-bg: #111520;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff, var(--primary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 1rem;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .progress-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .progress-stats {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .progress-track {
+            height: 12px;
+            background: var(--bg-color);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* Levels and Tasks */
+        .level-section {
+            margin-bottom: 3rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .level-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .level-badge {
+            background: var(--surface-hover);
+            color: var(--primary-color);
+            padding: 0.2rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+        }
+
+        .task-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .task-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .task-header {
+            padding: 1.2rem 1.5rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+            margin-top: 0.2rem;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .checkmark {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 24px;
+            width: 24px;
+            background-color: var(--bg-color);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task-card:hover .checkmark {
+            border-color: var(--primary-color);
+        }
+
+        .checkbox-wrapper input:checked ~ .checkmark {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+            left: 7px;
+            top: 3px;
+            width: 6px;
+            height: 12px;
+            border: solid var(--bg-color);
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .checkbox-wrapper input:checked ~ .checkmark:after {
+            display: block;
+        }
+
+        .task-title-area {
+            flex-grow: 1;
+        }
+
+        .task-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-main);
+            transition: color 0.3s ease;
+        }
+
+        .task-card.completed .task-title {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .task-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .command-tag {
+            background: var(--code-bg);
+            color: var(--primary-color);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+            display: inline-block;
+            margin-top: 0.5rem;
+        }
+
+        .expand-icon {
+            width: 24px;
+            height: 24px;
+            fill: var(--text-muted);
+            transition: transform 0.3s ease;
+        }
+
+        .task-card.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Task Details */
+        .task-details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0, 1, 0, 1);
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid transparent;
+        }
+
+        .task-card.expanded .task-details {
+            max-height: 1000px;
+            border-top-color: var(--border-color);
+            transition: max-height 0.5s ease-in-out;
+        }
+
+        .details-inner {
+            padding: 1.5rem;
+        }
+
+        .details-inner h4 {
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 0.8rem;
+        }
+
+        .code-block {
+            background: var(--code-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-family: monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .code-block code {
+            color: #e2e8f0;
+            white-space: pre-wrap;
+        }
+        
+        .code-comment {
+            color: #64748b;
+        }
+
+        .scenario-box {
+            background: rgba(0, 229, 255, 0.05);
+            border-left: 3px solid var(--primary-color);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .reset-btn {
+            display: block;
+            margin: 4rem auto 2rem;
+            background: transparent;
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            padding: 0.8rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: var(--danger-color);
+            color: #fff;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .task-header { padding: 1rem; }
+            .details-inner { padding: 1rem; }
+            .progress-container { position: relative; top: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Git Mastery Tracker</h1>
+            <p>From zero to advanced. Master version control step-by-step.</p>
+        </header>
+
+        <div class="progress-container">
+            <div class="progress-header">
+                <h2>Your Journey</h2>
+                <div class="progress-stats"><span id="completed-count">0</span> / <span id="total-count">0</span></div>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="tasks-container">
+            <!-- Tasks will be injected here via JS -->
+        </div>
+
+        <button class="reset-btn" onclick="resetProgress()">Reset Progress</button>
+    </div>
+
+    <script>
+        const curriculum = [
+            {
+                level: 1,
+                title: "The Basics (Local)",
+                tasks: [
+                    {
+                        id: "git-init",
+                        title: "Initialize a Repository",
+                        subtitle: "Start version controlling your project.",
+                        command: "git init",
+                        scenario: "You've created a new folder for a project and want Git to start tracking its files.",
+                        code: "<span class=\"code-comment\"># Navigate to your project folder</span>\ncd my-project\n\n<span class=\"code-comment\"># Initialize the repository</span>\ngit init"
+                    },
+                    {
+                        id: "git-config",
+                        title: "Configure Git Identity",
+                        subtitle: "Set up your name and email.",
+                        command: "git config --global",
+                        scenario: "Before your first commit, Git needs to know who is making the changes.",
+                        code: "git config --global user.name \"Your Name\"\ngit config --global user.email \"you@example.com\"\n\n<span class=\"code-comment\"># Check your config</span>\ngit config --list"
+                    },
+                    {
+                        id: "git-status",
+                        title: "Check Status",
+                        subtitle: "See what's modified and what's staged.",
+                        command: "git status",
+                        scenario: "You want to see the current state of your working directory.",
+                        code: "git status\n\n<span class=\"code-comment\"># For a more compact output</span>\ngit status -s"
+                    },
+                    {
+                        id: "git-add",
+                        title: "Stage Changes",
+                        subtitle: "Prepare files for a commit.",
+                        command: "git add <file>",
+                        scenario: "You've modified several files but only want to include specific ones in your next commit.",
+                        code: "<span class=\"code-comment\"># Stage a specific file</span>\ngit add index.html\n\n<span class=\"code-comment\"># Stage everything in current directory</span>\ngit add .\n\n<span class=\"code-comment\"># Stage interactively (hunks)</span>\ngit add -p"
+                    },
+                    {
+                        id: "git-commit",
+                        title: "Commit Changes",
+                        subtitle: "Save a snapshot of your staged files.",
+                        command: "git commit -m \"message\"",
+                        scenario: "You have completed a logical chunk of work and want to save it to history.",
+                        code: "git commit -m \"Add navigation bar\"\n\n<span class=\"code-comment\"># Skip staging step for tracked files</span>\ngit commit -am \"Fix typo in header\""
+                    }
+                ]
+            },
+            {
+                level: 2,
+                title: "Branching & Merging",
+                tasks: [
+                    {
+                        id: "git-branch",
+                        title: "Manage Branches",
+                        subtitle: "List, create, or delete branches.",
+                        command: "git branch",
+                        scenario: "You want to start working on a new feature in isolation.",
+                        code: "<span class=\"code-comment\"># List all local branches</span>\ngit branch\n\n<span class=\"code-comment\"># Create a new branch</span>\ngit branch feature-login\n\n<span class=\"code-comment\"># Delete a branch</span>\ngit branch -d feature-login"
+                    },
+                    {
+                        id: "git-switch",
+                        title: "Switch Branches",
+                        subtitle: "Move between different branches.",
+                        command: "git switch <branch>",
+                        scenario: "You need to change your working directory to the 'main' branch.",
+                        code: "<span class=\"code-comment\"># Switch to an existing branch</span>\ngit switch main\n\n<span class=\"code-comment\"># Create and switch in one command</span>\ngit switch -c feature-cart\n\n<span class=\"code-comment\"># Older equivalent (still widely used)</span>\ngit checkout -b feature-cart"
+                    },
+                    {
+                        id: "git-merge",
+                        title: "Merge Branches",
+                        subtitle: "Integrate changes from one branch to another.",
+                        command: "git merge <branch>",
+                        scenario: "Your feature is complete, and you want to bring it into the main branch.",
+                        code: "<span class=\"code-comment\"># First, ensure you are on the target branch</span>\ngit switch main\n\n<span class=\"code-comment\"># Merge the feature branch into main</span>\ngit merge feature-cart\n\n<span class=\"code-comment\"># Abort a merge if conflicts are too messy</span>\ngit merge --abort"
+                    }
+                ]
+            },
+            {
+                level: 3,
+                title: "Remote Repositories",
+                tasks: [
+                    {
+                        id: "git-clone",
+                        title: "Clone a Repository",
+                        subtitle: "Download a project from a remote server.",
+                        command: "git clone <url>",
+                        scenario: "You want to start contributing to an existing project hosted on GitHub.",
+                        code: "git clone https://github.com/user/repo.git\n\n<span class=\"code-comment\"># Clone into a specific directory name</span>\ngit clone https://github.com/user/repo.git my-folder"
+                    },
+                    {
+                        id: "git-remote",
+                        title: "Manage Remotes",
+                        subtitle: "View and configure remote connections.",
+                        command: "git remote -v",
+                        scenario: "You initialized locally, but now want to connect it to a GitHub repository.",
+                        code: "<span class=\"code-comment\"># Add a new remote named 'origin'</span>\ngit remote add origin https://github.com/user/repo.git\n\n<span class=\"code-comment\"># View configured remotes</span>\ngit remote -v"
+                    },
+                    {
+                        id: "git-pull",
+                        title: "Pull Changes",
+                        subtitle: "Fetch and merge from a remote.",
+                        command: "git pull",
+                        scenario: "Your team members pushed new code, and you want to update your local branch.",
+                        code: "git pull origin main\n\n<span class=\"code-comment\"># Pull with rebase instead of merge (often preferred)</span>\ngit pull --rebase origin main"
+                    },
+                    {
+                        id: "git-push",
+                        title: "Push Changes",
+                        subtitle: "Send local commits to a remote.",
+                        command: "git push",
+                        scenario: "You've committed your work locally and want to share it.",
+                        code: "<span class=\"code-comment\"># Push to origin on branch main</span>\ngit push origin main\n\n<span class=\"code-comment\"># Set upstream track (first push of a branch)</span>\ngit push -u origin feature-branch"
+                    }
+                ]
+            },
+            {
+                level: 4,
+                title: "Undoing Changes",
+                tasks: [
+                    {
+                        id: "git-restore",
+                        title: "Discard Working Changes",
+                        subtitle: "Revert uncommitted modifications in a file.",
+                        command: "git restore <file>",
+                        scenario: "You experimented with some code, it didn't work, and you want the file back to its last committed state.",
+                        code: "<span class=\"code-comment\"># Discard changes in a file</span>\ngit restore index.html\n\n<span class=\"code-comment\"># Unstage a file (move from staged back to modified)</span>\ngit restore --staged index.html"
+                    },
+                    {
+                        id: "git-reset",
+                        title: "Reset History",
+                        subtitle: "Move the branch pointer backward.",
+                        command: "git reset <mode> <commit>",
+                        scenario: "You made a few commits locally that you want to completely erase from history.",
+                        code: "<span class=\"code-comment\"># Undo commit but keep changes in working directory</span>\ngit reset --soft HEAD~1\n\n<span class=\"code-comment\"># Completely destroy last commit AND working changes (DANGEROUS)</span>\ngit reset --hard HEAD~1"
+                    },
+                    {
+                        id: "git-revert",
+                        title: "Revert a Commit",
+                        subtitle: "Create a new commit that undoes a previous one.",
+                        command: "git revert <commit>",
+                        scenario: "A bad commit was pushed to a shared repository. You need to undo it without rewriting public history.",
+                        code: "git revert a1b2c3d\n\n<span class=\"code-comment\"># This opens your editor to save the revert commit message</span>"
+                    }
+                ]
+            },
+            {
+                level: 5,
+                title: "Stashing",
+                tasks: [
+                    {
+                        id: "git-stash",
+                        title: "Stash Changes",
+                        subtitle: "Temporarily shelve uncommitted work.",
+                        command: "git stash",
+                        scenario: "You are halfway through a feature, but an urgent bug comes up. You need a clean working directory to fix the bug.",
+                        code: "<span class=\"code-comment\"># Stash tracked files</span>\ngit stash\n\n<span class=\"code-comment\"># Stash including untracked files with a message</span>\ngit stash push -u -m \"WIP: Navbar redesign\""
+                    },
+                    {
+                        id: "git-stash-pop",
+                        title: "Apply Stashed Changes",
+                        subtitle: "Bring back stashed work and remove it from stash list.",
+                        command: "git stash pop",
+                        scenario: "You fixed the bug and want to resume the work you stashed earlier.",
+                        code: "<span class=\"code-comment\"># List all stashes</span>\ngit stash list\n\n<span class=\"code-comment\"># Apply the latest stash and remove it from the list</span>\ngit stash pop\n\n<span class=\"code-comment\"># Apply a specific stash without removing it</span>\ngit stash apply stash@{1}"
+                    }
+                ]
+            },
+            {
+                level: 6,
+                title: "History & Inspection",
+                tasks: [
+                    {
+                        id: "git-log",
+                        title: "View History",
+                        subtitle: "Look at the commit history.",
+                        command: "git log",
+                        scenario: "You want to see the sequence of commits on the current branch.",
+                        code: "git log\n\n<span class=\"code-comment\"># A beautiful graph view of history</span>\ngit log --graph --oneline --all\n\n<span class=\"code-comment\"># See which files changed in commits</span>\ngit log --stat"
+                    },
+                    {
+                        id: "git-diff",
+                        title: "Compare Changes",
+                        subtitle: "See exact line differences.",
+                        command: "git diff",
+                        scenario: "You want to see exactly what lines of code you've changed before staging.",
+                        code: "<span class=\"code-comment\"># Changes in working directory</span>\ngit diff\n\n<span class=\"code-comment\"># Changes staged for the next commit</span>\ngit diff --staged\n\n<span class=\"code-comment\"># Compare two branches</span>\ngit diff main..feature-branch"
+                    },
+                    {
+                        id: "git-blame",
+                        title: "Blame (Annotate)",
+                        subtitle: "See who changed each line of a file.",
+                        command: "git blame <file>",
+                        scenario: "You found a bug on line 42 of a file and want to know who wrote that line and in which commit.",
+                        code: "git blame app.js\n\n<span class=\"code-comment\"># Only check lines 40 to 50</span>\ngit blame -L 40,50 app.js"
+                    }
+                ]
+            },
+            {
+                level: 7,
+                title: "Advanced History Rewriting",
+                tasks: [
+                    {
+                        id: "git-rebase",
+                        title: "Rebase onto another branch",
+                        subtitle: "Move your branch's base to a newer commit.",
+                        command: "git rebase <base>",
+                        scenario: "Main has new commits. Instead of merging main into your feature branch (creating a merge commit), you want a linear history.",
+                        code: "<span class=\"code-comment\"># Ensure you are on your feature branch</span>\ngit switch feature-branch\n\n<span class=\"code-comment\"># Rebase onto main</span>\ngit rebase main"
+                    },
+                    {
+                        id: "git-interactive-rebase",
+                        title: "Interactive Rebase",
+                        subtitle: "Squash, edit, or reorder commits.",
+                        command: "git rebase -i <commit>",
+                        scenario: "You made 5 messy 'WIP' commits and want to squash them into 1 clean commit before pushing.",
+                        code: "<span class=\"code-comment\"># Interactively rebase the last 5 commits</span>\ngit rebase -i HEAD~5\n\n<span class=\"code-comment\"># An editor opens where you change 'pick' to 'squash' (or 's') for commits to combine</span>"
+                    },
+                    {
+                        id: "git-cherry-pick",
+                        title: "Cherry-pick a Commit",
+                        subtitle: "Apply a specific commit to your current branch.",
+                        command: "git cherry-pick <commit>",
+                        scenario: "A colleague fixed a bug in a different branch, and you need that exact fix in your branch right now.",
+                        code: "git cherry-pick a1b2c3d"
+                    }
+                ]
+            },
+            {
+                level: 8,
+                title: "Tagging & Releases",
+                tasks: [
+                    {
+                        id: "git-tag",
+                        title: "Create Tags",
+                        subtitle: "Mark specific points in history as important.",
+                        command: "git tag",
+                        scenario: "You are releasing version 1.0 of your app and want to permanently mark the current commit as 'v1.0'.",
+                        code: "<span class=\"code-comment\"># Create a lightweight tag</span>\ngit tag v1.0\n\n<span class=\"code-comment\"># Create an annotated tag (recommended for releases)</span>\ngit tag -a v1.0 -m \"Version 1.0 Release\"\n\n<span class=\"code-comment\"># List tags</span>\ngit tag"
+                    },
+                    {
+                        id: "git-push-tags",
+                        title: "Push Tags",
+                        subtitle: "Send tags to remote repository.",
+                        command: "git push --tags",
+                        scenario: "By default, 'git push' doesn't send tags. You need to explicitly push them.",
+                        code: "<span class=\"code-comment\"># Push a single tag</span>\ngit push origin v1.0\n\n<span class=\"code-comment\"># Push all tags</span>\ngit push origin --tags"
+                    }
+                ]
+            },
+            {
+                level: 9,
+                title: "Submodules",
+                tasks: [
+                    {
+                        id: "git-submodule",
+                        title: "Manage Submodules",
+                        subtitle: "Keep another Git repository as a subdirectory.",
+                        command: "git submodule",
+                        scenario: "You want to include an external third-party library inside your project as a separate Git repository.",
+                        code: "<span class=\"code-comment\"># Add a submodule</span>\ngit submodule add https://github.com/user/lib.git vendor/lib\n\n<span class=\"code-comment\"># Clone a project that contains submodules</span>\ngit clone --recurse-submodules https://github.com/user/main-project.git\n\n<span class=\"code-comment\"># Update existing submodules</span>\ngit submodule update --init --recursive"
+                    }
+                ]
+            },
+            {
+                level: 10,
+                title: "Administration & Debugging",
+                tasks: [
+                    {
+                        id: "git-reflog",
+                        title: "Reflog (The Safety Net)",
+                        subtitle: "View the history of HEAD updates.",
+                        command: "git reflog",
+                        scenario: "You did a hard reset and lost a commit. You need to find its hash to get it back.",
+                        code: "git reflog\n\n<span class=\"code-comment\"># Find the lost commit hash, then branch off it</span>\ngit branch rescue-branch HEAD@{2}"
+                    },
+                    {
+                        id: "git-bisect",
+                        title: "Bisect",
+                        subtitle: "Use binary search to find the commit that introduced a bug.",
+                        command: "git bisect",
+                        scenario: "Tests are failing. It worked yesterday. You have 50 commits between then and now, and need to find the culprit fast.",
+                        code: "git bisect start\n\n<span class=\"code-comment\"># Mark current commit as bad</span>\ngit bisect bad\n\n<span class=\"code-comment\"># Mark an older commit (that worked) as good</span>\ngit bisect good a1b2c3d\n\n<span class=\"code-comment\"># Git will checkout a commit in the middle. Test it.</span>\n<span class=\"code-comment\"># If it fails:</span> git bisect bad\n<span class=\"code-comment\"># If it passes:</span> git bisect good\n<span class=\"code-comment\"># Repeat until Git names the bad commit.</span>\n\ngit bisect reset"
+                    }
+                ]
+            }
+        ];
+
+        // State
+        let completedTasks = JSON.parse(localStorage.getItem('gitMasteryTasks')) || [];
+
+        // DOM Elements
+        const tasksContainer = document.getElementById('tasks-container');
+        const progressBar = document.getElementById('progress-bar');
+        const completedCountEl = document.getElementById('completed-count');
+        const totalCountEl = document.getElementById('total-count');
+
+        let totalTasks = 0;
+
+        function init() {
+            renderCurriculum();
+            updateProgress();
+        }
+
+        function renderCurriculum() {
+            tasksContainer.innerHTML = '';
+            totalTasks = 0;
+
+            curriculum.forEach((levelObj, index) => {
+                const delay = index * 0.1;
+                
+                const levelDiv = document.createElement('div');
+                levelDiv.className = 'level-section';
+                levelDiv.style.animationDelay = `${delay}s`;
+
+                levelDiv.innerHTML = `
+                    <div class="level-title">
+                        <span class="level-badge">Level ${levelObj.level}</span>
+                        ${levelObj.title}
+                    </div>
+                `;
+
+                levelObj.tasks.forEach(task => {
+                    totalTasks++;
+                    const isCompleted = completedTasks.includes(task.id);
+                    
+                    const taskCard = document.createElement('div');
+                    taskCard.className = `task-card ${isCompleted ? 'completed' : ''}`;
+                    taskCard.id = `card-${task.id}`;
+
+                    taskCard.innerHTML = `
+                        <div class="task-header" onclick="toggleTask('${task.id}')">
+                            <label class="checkbox-wrapper" onclick="event.stopPropagation()">
+                                <input type="checkbox" id="${task.id}" ${isCompleted ? 'checked' : ''} onchange="toggleCompletion('${task.id}')">
+                                <span class="checkmark"></span>
+                            </label>
+                            <div class="task-title-area">
+                                <div class="task-title">${task.title}</div>
+                                <div class="task-subtitle">${task.subtitle}</div>
+                                <div class="command-tag">${task.command}</div>
+                            </div>
+                            <svg class="expand-icon" viewBox="0 0 24 24">
+                                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                            </svg>
+                        </div>
+                        <div class="task-details">
+                            <div class="details-inner">
+                                <div class="scenario-box">
+                                    <strong>Scenario:</strong> ${task.scenario}
+                                </div>
+                                <h4>How to use it</h4>
+                                <div class="code-block">
+                                    <code>${task.code}</code>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    levelDiv.appendChild(taskCard);
+                });
+
+                tasksContainer.appendChild(levelDiv);
+            });
+            totalCountEl.textContent = totalTasks;
+        }
+
+        window.toggleTask = function(taskId) {
+            const card = document.getElementById(`card-${taskId}`);
+            card.classList.toggle('expanded');
+        }
+
+        window.toggleCompletion = function(taskId) {
+            const checkbox = document.getElementById(taskId);
+            const card = document.getElementById(`card-${taskId}`);
+            
+            if (checkbox.checked) {
+                if (!completedTasks.includes(taskId)) {
+                    completedTasks.push(taskId);
+                }
+                card.classList.add('completed');
+            } else {
+                completedTasks = completedTasks.filter(id => id !== taskId);
+                card.classList.remove('completed');
+            }
+            
+            saveProgress();
+            updateProgress();
+        }
+
+        function saveProgress() {
+            localStorage.setItem('gitMasteryTasks', JSON.stringify(completedTasks));
+        }
+
+        function updateProgress() {
+            completedCountEl.textContent = completedTasks.length;
+            const percentage = totalTasks === 0 ? 0 : (completedTasks.length / totalTasks) * 100;
+            progressBar.style.width = `${percentage}%`;
+            
+            if (percentage === 100) {
+                progressBar.style.boxShadow = '0 0 20px #10b981';
+                progressBar.style.backgroundColor = '#10b981';
+            } else {
+                progressBar.style.boxShadow = '0 0 10px rgba(0, 229, 255, 0.3)';
+                progressBar.style.backgroundColor = 'var(--primary-color)';
+            }
+        }
+
+        window.resetProgress = function() {
+            if (confirm('Are you sure you want to reset all your progress? This cannot be undone.')) {
+                completedTasks = [];
+                saveProgress();
+                renderCurriculum();
+                updateProgress();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
